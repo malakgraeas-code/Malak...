@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مجموعة الراعي الصالح الكشفية بمير</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root { --primary: #1a2a3a; --accent: #3498db; --success: #2ecc71; --danger: #e74c3c; --bg: #f4f7f9; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding-bottom: 80px; }
+        header { background: var(--primary); color: white; padding: 12px 20px; text-align: center; border-bottom: 4px solid var(--accent); }
+        .site-title { font-size: 1.4rem; font-weight: bold; margin: 0; }
+        .site-subtitle { font-size: 0.9rem; margin-top: 4px; opacity: 0.9; }
+        .container { padding: 15px; }
+        .card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .table-area { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background: white; table-layout: fixed; }
+        th, td { border: 1px solid #bdc3c7; padding: 8px 2px; text-align: center; font-size: 11px; }
+        th { background: #ecf0f1; color: var(--primary); font-weight: bold; }
+        .name-col { width: 160px; text-align: right; padding-right: 8px; font-weight: bold; font-size: 13px; }
+        .is-p { background: var(--success) !important; color: white !important; font-weight: bold; }
+        .is-p::after { content: ' ✔'; }
+        .day-cell { cursor: pointer; transition: 0.2s; min-height: 30px; }
+        .day-cell:hover { background: #f0f0f0; }
+        .btn { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; color: white; font-weight: bold; font-size: 13px; margin: 2px; }
+        .btn-blue { background: var(--accent); } .btn-green { background: var(--success); } .btn-red { background: var(--danger); }
+        .del-btn { color: var(--danger); cursor: pointer; font-weight: bold; margin-left: 8px; }
+        .input { padding: 10px; border-radius: 8px; border: 1px solid #ddd; width: 100%; box-sizing: border-box; }
+        .nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; height: 65px; box-shadow: 0 -3px 10px rgba(0,0,0,0.1); z-index: 1000; border-top: 1px solid #ddd; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: #7f8c8d; }
+        .nav-item.active { color: var(--accent); font-weight: bold; }
+        #flash { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 15px 30px; border-radius: 20px; color: white; z-index: 3000; display: none; text-align: center; }
+        @media print {
+            @page { size: A4 landscape; margin: 8mm; }
+            .no-print, .nav, header, .del-btn, #reader, #flash { display: none !important; }
+            .container { padding: 0; } .card { box-shadow: none; border: none; padding: 0; }
+            table { border: 2px solid #000; width: 100% !important; }
+            th, td { border: 1px solid #000 !important; color: #000 !important; font-size: 10pt; }
+            .is-p { background: transparent !important; color: #000 !important; }
+            .print-only { display: block !important; text-align: center; margin-bottom: 10px; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="flash"></div>
+
+<header class="no-print">
+    <div class="container" style="display:flex; justify-content: space-between; align-items:center; padding: 0;">
+        <div style="text-align:right">
+            <h1 class="site-title">مجموعة الراعي الصالح الكشفية بمير</h1>
+            <p class="site-subtitle">إعداد كابتن: ملاك</p>
+        </div>
+        <select id="classSelector" onchange="switchClass()" class="input" style="width:auto; height:35px; padding:2px 10px"></select>
+    </div>
+</header>
+
+<div class="print-only">
+    <h1 style="margin:0">مجموعة الراعي الصالح الكشفية بمير</h1>
+    <h3 style="margin:5px 0">كشف حضور وغياب - إعداد كابتن ملاك</h3>
+</div>
+
+<div class="container">
+    <div id="page-scan" class="page">
+        <div class="card no-print" style="text-align:center">
+            <div id="reader" style="width:100%; max-width:400px; margin:auto; border-radius:15px; overflow:hidden; border:2px solid var(--primary)"></div>
+            <p>أو سجل حضور يدوي من صفحة الجدول 📊</p>
+        </div>
+    </div>
+
+    <div id="page-admin" class="page" style="display:none">
+        <div class="card no-print">
+            <div style="display:flex; gap:5px; flex-wrap:wrap">
+                <button class="btn btn-blue" onclick="exportData()">نسخ الكود 📋</button>
+                <button class="btn btn-green" onclick="importData()">استيراد 📥</button>
+                <button class="btn btn-blue" onclick="window.print()">طباعة A4 🖨️</button>
+                <button class="btn btn-red" onclick="clearLogs()">تصفير الحضور ⚠️</button>
+                <button class="btn btn-red" style="background:#000" onclick="delClass()">حذف الفصل الحالي 🗑️</button>
+            </div>
+        </div>
+        
+        <div class="card no-print">
+            <div style="display:flex; gap:10px; margin-bottom:10px">
+                <input id="newClassName" class="input" placeholder="اسم فصل جديد">
+                <button class="btn btn-green" onclick="addClass()" style="width:100px">إضافة</button>
+            </div>
+            <div id="days-config" style="display:flex; gap:8px; flex-wrap:wrap"></div>
+        </div>
+
+        <div class="card no-print">
+            <textarea id="namesArea" class="input" style="height:60px" placeholder="الأسماء (كل اسم في سطر).."></textarea>
+            <button class="btn btn-green" style="width:100%; margin-top:8px" onclick="addNames()">حفظ الأسماء</button>
+        </div>
+
+        <div class="card">
+            <div style="margin-bottom:10px; font-weight:bold; color:var(--accent)" class="no-print">💡 نصيحة: اضغط على أي خانة في الجدول للتحضير اليدوي</div>
+            <div class="table-area">
+                <table>
+                    <thead><tr id="h-row"></tr></thead>
+                    <tbody id="b-rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<nav class="nav no-print">
+    <div class="nav-item active" id="nav-scan" onclick="showPage('scan')">📸<br>الماسح</div>
+    <div class="nav-item" id="nav-admin" onclick="showPage('admin')">📊<br>الجدول</div>
+</nav>
+
+<script>
+    const daysName = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+    let db = JSON.parse(localStorage.getItem('RAI_V3_STABLE')) || {
+        active: "كشافة",
+        classes: { "كشافة": { members: [], logs: {}, serviceDays: [5] } }
+    };
+
+    function clean(s) { return s.trim().replace(/[أإآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' '); }
+    function save() { localStorage.setItem('RAI_V3_STABLE', JSON.stringify(db)); refresh(); }
+
+    function refresh() {
+        let cls = db.classes[db.active];
+        document.getElementById('classSelector').innerHTML = Object.keys(db.classes).map(c => `<option ${c===db.active?'selected':''}>${c}</option>`).join('');
+        let now = new Date(), m = now.getMonth(), y = now.getFullYear();
+        let daysInMonth = new Date(y, m+1, 0).getDate();
+        let sDates = [];
+        for(let i=1; i<=daysInMonth; i++) {
+            let d = new Date(y, m, i);
+            if(cls.serviceDays.includes(d.getDay())) sDates.push({num: i, fullKey: `${y}-${m+1}-${i}`});
+        }
+        let h = `<th style="width:30px">م</th><th class="name-col">الاسم</th>` + sDates.map(d => `<th>${d.num}/${m+1}</th>`).join('') + `<th style="width:40px">ح</th>`;
+        document.getElementById('h-row').innerHTML = h;
+        document.getElementById('b-rows').innerHTML = cls.members.sort().map((m, idx) => {
+            let pCount = 0;
+            let row = `<td>${idx+1}</td><td class="name-col"><span class="del-btn no-print" onclick="delMember('${m}')">❌</span>${m}</td>`;
+            sDates.forEach(sd => {
+                let ok = cls.logs[m] && cls.logs[m].includes(sd.fullKey);
+                if(ok) pCount++;
+                row += `<td class="day-cell ${ok?'is-p':''}" onclick="toggleP('${m}','${sd.fullKey}')"></td>`;
+            });
+            return `<tr>${row}<td>${pCount}</td></tr>`;
+        }).join('');
+    }
+
+    function toggleP(name, key) {
+        let cls = db.classes[db.active];
+        if(!cls.logs[name]) cls.logs[name] = [];
+        if(cls.logs[name].includes(key)) cls.logs[name] = cls.logs[name].filter(x => x !== key);
+        else cls.logs[name].push(key);
+        save();
+    }
+
+    function showPage(p) {
+        document.querySelectorAll('.page').forEach(x => x.style.display='none');
+        document.getElementById('page-'+p).style.display='block';
+        document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+        document.getElementById('nav-'+p).classList.add('active');
+        refresh();
+    }
+
+    function addNames() {
+        document.getElementById('namesArea').value.split('\n').forEach(n => {
+            let t = n.trim(); if(t && !db.classes[db.active].members.includes(t)) db.classes[db.active].members.push(t);
+        });
+        document.getElementById('namesArea').value = ''; save();
+    }
+
+    function delMember(n) { if(confirm('حذف '+n+'؟')) { db.classes[db.active].members = db.classes[db.active].members.filter(x=>x!==n); save(); } }
+    function clearLogs() { if(confirm('تصفير كل حضور الفصل؟')) { db.classes[db.active].logs = {}; save(); } }
+    function addClass() { let n = document.getElementById('newClassName').value.trim(); if(n) { db.classes[n] = { members: [], logs: {}, serviceDays: [5] }; db.active = n; save(); } }
+    
+    function delClass() {
+        if(Object.keys(db.classes).length <= 1) return alert("لا يمكن حذف الفصل الوحيد!");
+        if(confirm(`هل أنت متأكد من حذف فصل "${db.active}" نهائياً؟`)) {
+            delete db.classes[db.active];
+            db.active = Object.keys(db.classes)[0];
+            save();
+        }
+    }
+
+    function switchClass() { db.active = document.getElementById('classSelector').value; save(); renderDays(); }
+    function exportData() { navigator.clipboard.writeText(JSON.stringify(db)); alert("تم النسخ!"); }
+    function importData() { let p = prompt("الصق الكود:"); if(p) { try { db = JSON.parse(p); save(); location.reload(); } catch(e) { alert("خطأ!"); } } }
+
+    function renderDays() {
+        let sd = db.classes[db.active].serviceDays;
+        document.getElementById('days-config').innerHTML = daysName.map((d, i) => `<div onclick="toggleDay(${i})" style="padding:8px 12px; border-radius:10px; cursor:pointer; border:1px solid #ddd; background:${sd.includes(i)?'var(--accent)':'#fff'}; color:${sd.includes(i)?'#fff':'#333'}; font-size:12px">${d}</div>`).join('');
+    }
+    function toggleDay(i) {
+        let sd = db.classes[db.active].serviceDays;
+        if(sd.includes(i)) sd.splice(sd.indexOf(i), 1); else sd.push(i);
+        save(); renderDays();
+    }
+
+    function startScanner() {
+        let sc = new Html5Qrcode("reader");
+        sc.start({ facingMode: "environment" }, { fps: 20, qrbox: 250 }, (text) => {
+            let scanned = clean(text);
+            let cls = db.classes[db.active];
+            let found = cls.members.find(m => clean(m) === scanned);
+            if(found) {
+                let now = new Date(), k = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+                if(!cls.logs[found]) cls.logs[found] = [];
+                if(!cls.logs[found].includes(k)) {
+                    cls.logs[found].push(k); save();
+                    if(navigator.vibrate) navigator.vibrate(200);
+                    const fl = document.getElementById('flash');
+                    fl.innerText = "✅ تم: " + found; fl.style.background = "var(--success)"; fl.style.display="block";
+                    setTimeout(()=>fl.style.display="none", 2000);
+                }
+            }
+        }).catch(()=>{});
+    }
+
+    renderDays(); refresh(); startScanner();
+</script>
+</body>
+</html>
